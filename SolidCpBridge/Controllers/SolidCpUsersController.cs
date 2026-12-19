@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
@@ -35,6 +36,8 @@ namespace SolidCpBridge.Controllers
             if (string.IsNullOrWhiteSpace(expectedApiKey) ||
                 !IsApiKeyValid(expectedApiKey, providedApiKey))
             {
+                // Kimlik doğrulama başarısızlıklarını anahtar değerlerini yazmadan kaydederiz.
+                Trace.TraceWarning("SolidCP Bridge isteği geçersiz veya eksik API anahtarı nedeniyle reddedildi.");
                 return Unauthorized();
             }
 
@@ -46,8 +49,14 @@ namespace SolidCpBridge.Controllers
                 // Listeyi JSON yanıtı olarak döndürür.
                 return Ok(users);
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                // Hata türünü kaydederiz; hassas SOAP ayrıntılarını ve kimlik bilgilerini loglamayız.
+                Trace.TraceError(
+                    "SolidCP kullanıcı listesi alınamadı. Hata türü: {0}",
+                    exception.GetType().FullName
+                );
+
                 // SOAP, sunucu veya yapılandırma ayrıntılarını istemciye sızdırmayız.
                 return Content(
                     HttpStatusCode.InternalServerError,
