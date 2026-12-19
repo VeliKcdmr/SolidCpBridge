@@ -1,0 +1,31 @@
+name: SolidCP Bridge Build
+
+on:
+  push:
+    branches:
+      - master
+      - feature/**
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      # Depoyu Windows derleme ortamına alır.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # .NET Framework 4.8 projesini MSBuild ile derler.
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      # packages.config bağımlılıklarını geri yükler.
+      - name: Restore NuGet packages
+        run: nuget restore SolidCpBridge.slnx -NonInteractive
+
+      # Bridge projesini Release yapılandırmasında derler.
+      - name: Build SolidCP Bridge
+        run: msbuild SolidCpBridge/SolidCpBridge.csproj /m /p:Configuration=Release /p:DeployOnBuild=false
