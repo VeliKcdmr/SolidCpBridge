@@ -1,4 +1,3 @@
-﻿
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -13,10 +12,20 @@ namespace SolidCpBridge.Services
     {
         public List<SolidCpUser> GetUsers()
         {
-            // SolidCP bağlantı bilgilerini Web.config dosyasından okur.
-            string username = ConfigurationManager.AppSettings["SolidCP.Username"];
-            string password = ConfigurationManager.AppSettings["SolidCP.Password"];
-            string apiUrl = ConfigurationManager.AppSettings["SolidCP.ApiUrl"];
+            // Hassas bağlantı bilgilerini öncelikle sunucu ortam değişkenlerinden okuruz.
+            string username = GetSetting("SOLIDCP_API_USERNAME", "SolidCP.Username");
+            string password = GetSetting("SOLIDCP_API_PASSWORD", "SolidCP.Password");
+            string apiUrl = GetSetting("SOLIDCP_API_URL", "SolidCP.ApiUrl");
+
+            // Eksik yapılandırma varsa SOAP çağrısı yapmadan işlemi durdururuz.
+            if (string.IsNullOrWhiteSpace(username) ||
+                string.IsNullOrWhiteSpace(password) ||
+                string.IsNullOrWhiteSpace(apiUrl))
+            {
+                throw new ConfigurationErrorsException(
+                    "SolidCP bağlantı ayarları sunucuda yapılandırılmamış."
+                );
+            }
 
             // Kullanıcı listesi için boş bir koleksiyon oluşturur.
             List<SolidCpUser> users = new List<SolidCpUser>();
@@ -37,6 +46,11 @@ namespace SolidCpBridge.Services
 
             // Önce bağlantı hesabının gerçek kullanıcı ID değerini bulur.
             UserInfo adminUser = proxy.GetUserByUsername(username);
+
+            if (adminUser == null)
+            {
+                throw new InvalidOperationException("SolidCP bağlantı hesabı bulunamadı.");
+            }
 
             // Yönetici hesabının altındaki ilk 50 kullanıcıyı getirir.
             DataSet result = proxy.GetUsersPaged(
@@ -61,17 +75,18 @@ namespace SolidCpBridge.Services
             // Her kullanıcı satırını panel modeline dönüştürür.
             foreach (DataRow row in table.Rows)
             {
-                SolidCpUser user = new SolidCpUser();
-
-                user.UserId = Convert.ToInt32(row["UserID"]);
-                user.Username = Convert.ToString(row["Username"]);
-                user.FirstName = Convert.ToString(row["FirstName"]);
-                user.LastName = Convert.ToString(row["LastName"]);
-                user.Email = Convert.ToString(row["Email"]);
-                user.RoleId = Convert.ToInt32(row["RoleID"]);
-                user.StatusId = Convert.ToInt32(row["StatusID"]);
-                user.OwnerUsername = Convert.ToString(row["OwnerUsername"]);
-                user.PackagesNumber = Convert.ToInt32(row["PackagesNumber"]);
+                SolidCpUser user = new SolidCpUser
+                {
+                    UserId = Convert.ToInt32(row["UserID"]),
+                    Username = Convert.ToString(row["Username"]),
+                    FirstName = Convert.ToString(row["FirstName"]),
+                    LastName = Convert.ToString(row["LastName"]),
+                    Email = Convert.ToString(row["Email"]),
+                    RoleId = Convert.ToInt32(row["RoleID"]),
+                    StatusId = Convert.ToInt32(row["StatusID"]),
+                    OwnerUsername = Convert.ToString(row["OwnerUsername"]),
+                    PackagesNumber = Convert.ToInt32(row["PackagesNumber"])
+                };
 
                 // Dönüştürülen kullanıcıyı listeye ekler.
                 users.Add(user);
@@ -79,6 +94,16 @@ namespace SolidCpBridge.Services
 
             // SolidCP'den alınan kullanıcı listesini döndürür.
             return users;
+        }
+
+        // Ortam değişkeni tanımlıysa onu, değilse Web.config değerini kullanır.
+        private static string GetSetting(string environmentVariable, string appSetting)
+        {
+            string environmentValue = Environment.GetEnvironmentVariable(environmentVariable);
+
+            return string.IsNullOrWhiteSpace(environmentValue)
+                ? ConfigurationManager.AppSettings[appSetting]
+                : environmentValue;
         }
     }
 }
