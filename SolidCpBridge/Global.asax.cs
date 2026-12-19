@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Web;
 using System.Web.Http;
 using System.Web.Mvc;
@@ -13,7 +11,7 @@ namespace SolidCpBridge
     {
         protected void Application_Start()
         {
-            AreaRegistration.RegisterAllAreas();
+            // Kullanılmayan HelpPage alanını kaydetmeyerek dokümantasyon uçlarını kapatırız.
             GlobalConfiguration.Configure(WebApiConfig.Register);
             FilterConfig.RegisterGlobalFilters(GlobalFilters.Filters);
             RouteConfig.RegisterRoutes(RouteTable.Routes);
