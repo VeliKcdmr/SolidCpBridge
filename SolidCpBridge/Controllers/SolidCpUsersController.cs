@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using System.Web.Http;
 using SolidCpBridge.Models;
@@ -10,7 +10,7 @@ using SolidCpBridge.Services;
 
 namespace SolidCpBridge.Controllers
 {
-    // SolidCP kullanıcı listesini yalnızca güvenilir panel istemcilerine sunar.
+    // SolidCP kullanıcı listesini yalnızca API anahtarı bulunan Panel istemcilerine sunar.
     [RoutePrefix("api/solidcp")]
     public class SolidCpUsersController : ApiController
     {
@@ -46,9 +46,15 @@ namespace SolidCpBridge.Controllers
                 // Listeyi JSON yanıtı olarak döndürür.
                 return Ok(users);
             }
-            catch (Exception)
+            catch (Exception exception)
             {
-                // SOAP, sunucu veya yapılandırma ayrıntılarını istemciye sızdırmayız.
+                // Ayrıntılı exception içeriğini kullanıcıya göstermeden sunucu günlüğüne yazarız.
+                // Güvenlik nedeniyle SOAP isteği, parola veya tam exception mesajı loglanmaz.
+                Trace.TraceError(
+                    "SolidCP kullanıcı listesi alınamadı. Exception type: {0}",
+                    exception.GetType().FullName
+                );
+
                 return Content(
                     HttpStatusCode.InternalServerError,
                     new { message = "SolidCP kullanıcı listesi şu anda alınamıyor." }
