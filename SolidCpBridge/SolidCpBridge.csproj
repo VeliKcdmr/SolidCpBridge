@@ -170,7 +170,7 @@
     <Compile Include="Areas\HelpPage\XmlDocumentationProvider.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\SolidCpUsersController.cs" />
-    <Compile Include="Controllers\ValuesController.cs" />
+    <!-- Kullanılmayan örnek ValuesController kaldırıldı. -->
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
